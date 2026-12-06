@@ -1,6 +1,64 @@
 @API_HostAddress = http://localhost:5201
 
-GET {{API_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Teacher sign-up (invite code from your .env: Identity__TeacherInviteCode)
+POST {{API_HostAddress}}/api/v1/auth/register/teacher
+Content-Type: application/json
+
+{
+  "name": "Teacher Ana",
+  "email": "ana.teacher@example.com",
+  "password": "teacher-secret-1",
+  "inviteCode": "replace-with-your-invite-code"
+}
+
+### 2. Teacher login -> copy accessToken into @teacherToken
+POST {{API_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "ana.teacher@example.com", "password": "teacher-secret-1" }
 
 ###
+@teacherToken = paste-teacher-access-token
+
+### 3. Create a section -> copy joinCode
+POST {{API_HostAddress}}/api/v1/teacher/sections
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{ "name": "BTVTED-CP 4A" }
+
+### 4. Learner sign-up with the join code
+POST {{API_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "name": "Juan Dela Cruz",
+  "email": "juan@example.com",
+  "password": "secret123",
+  "sectionCode": "PASTECODE"
+}
+
+###
+@learnerToken = paste-learner-access-token
+
+### 5. Who am I
+GET {{API_HostAddress}}/api/v1/me
+Authorization: Bearer {{learnerToken}}
+
+### 6. Refresh (each refresh token works once)
+POST {{API_HostAddress}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "paste-refresh-token" }
+
+### 7. Logout
+POST {{API_HostAddress}}/api/v1/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "paste-refresh-token" }
+
+### Health
+GET {{API_HostAddress}}/health
+
+###
+GET {{API_HostAddress}}/health/ready
