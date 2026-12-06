@@ -1,6 +1,0 @@
-@CropCoop.API_HostAddress = http://localhost:5201
-
-GET {{CropCoop.API_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
