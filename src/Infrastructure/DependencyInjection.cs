@@ -1,3 +1,7 @@
+using Application.Abstractions.Catalog;
+using Application.Abstractions.Services;
+using Infrastructure.Catalog;
+using Infrastructure.Simulation;
 using Application.Abstractions.Caching;
 using Application.Abstractions.Persistence.Repositories;
 using Application.Abstractions.Security;
@@ -43,6 +47,15 @@ public static class DependencyInjection
         services.AddScoped<ILearnerRepository, LearnerRepository>();
         services.AddScoped<ITeacherRepository, TeacherRepository>();
         services.AddScoped<ISectionRepository, SectionRepository>();
+        services.AddScoped<IFarmRepository, FarmRepository>();
+        services.AddScoped<ICropRepository, CropRepository>();
+        services.AddScoped<IAttemptSessionRepository, AttemptSessionRepository>();
+        services.AddScoped<IPointsLedger, PointsLedger>();
+
+        // Game content and simulation inputs.
+        services.AddSingleton<ICropCatalog, StaticCropCatalog>();
+        services.AddSingleton<IActivityCatalog, StaticActivityCatalog>();
+        services.AddSingleton<IWeatherService, DailyWeatherService>();
 
         // Security
         services.AddSingleton<IPasswordHasher, PasswordHasher>();

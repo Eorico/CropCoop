@@ -5,7 +5,9 @@ using Application.Behaviors.Idempotency;
 using Application.Behaviors.Logging;
 using Application.Behaviors.Transaction;
 using Application.Behaviors.Validation;
+using Application.Features.Crops.Common;
 using Application.Features.Identity.Common;
+using Domain.Learning.Rules;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +37,16 @@ public static class DependencyInjection
         // Identity helpers shared by the sign-in slices.
         services.AddScoped<AccountDirectory>();
         services.AddScoped<AuthTokenIssuer>();
+
+        // Crop slices: load a crop the caller owns, with its catalog entry.
+        services.AddScoped<CropAccess>();
+
+        // Decision evaluators, one per decision kind. A new kind = one more line here (OCP).
+        services.AddSingleton<IDecisionEvaluator, SingleChoiceEvaluator>();
+        services.AddSingleton<IDecisionEvaluator, MultipleChoiceEvaluator>();
+        services.AddSingleton<IDecisionEvaluator, OrderedStepsEvaluator>();
+        services.AddSingleton<IDecisionEvaluator, IdentificationEvaluator>();
+        services.AddSingleton<DecisionScorer>();
 
         return services;
     }

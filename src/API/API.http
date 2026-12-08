@@ -57,6 +57,78 @@ Content-Type: application/json
 
 { "refreshToken": "paste-refresh-token" }
 
+### 8. Create my farm (learner, once)
+POST {{API_HostAddress}}/api/v1/farms
+Authorization: Bearer {{learnerToken}}
+
+### 9. Get my farm
+GET {{API_HostAddress}}/api/v1/farms/me
+Authorization: Bearer {{learnerToken}}
+
+### 10. Unlock a plot (paste a locked plot id from step 9)
+POST {{API_HostAddress}}/api/v1/farms/me/plots/paste-plot-id/unlock
+Authorization: Bearer {{learnerToken}}
+
+### 11. Crop catalog (any signed-in user)
+GET {{API_HostAddress}}/api/v1/crops/catalog
+Authorization: Bearer {{learnerToken}}
+
+### 12. Plant a crop on an empty plot (plot id from step 9)
+POST {{API_HostAddress}}/api/v1/crops/plant
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{ "plotId": "paste-plot-id", "cropCode": "pechay" }
+
+###
+@cropId = paste-crop-id
+
+### 13. My growing crops
+GET {{API_HostAddress}}/api/v1/crops/me
+Authorization: Bearer {{learnerToken}}
+
+### 14. Inspect a crop
+GET {{API_HostAddress}}/api/v1/crops/{{cropId}}
+Authorization: Bearer {{learnerToken}}
+
+### 15. Water (judged against soil moisture and weather)
+POST {{API_HostAddress}}/api/v1/crops/{{cropId}}/water
+Authorization: Bearer {{learnerToken}}
+
+### 16. Fertilize (judged against stage, moisture and last feeding)
+POST {{API_HostAddress}}/api/v1/crops/{{cropId}}/fertilize
+Authorization: Bearer {{learnerToken}}
+
+### 17. Harvest (only when mature, only once)
+POST {{API_HostAddress}}/api/v1/crops/{{cropId}}/harvest
+Authorization: Bearer {{learnerToken}}
+
+### 18. Learning activities (any signed-in user)
+GET {{API_HostAddress}}/api/v1/activities
+Authorization: Bearer {{learnerToken}}
+
+### 19. One activity: decision points and options, no answers
+GET {{API_HostAddress}}/api/v1/activities/crop-watering
+Authorization: Bearer {{learnerToken}}
+
+### 20. Start (or resume) an attempt
+POST {{API_HostAddress}}/api/v1/activities/crop-watering/attempts
+Authorization: Bearer {{learnerToken}}
+
+###
+@attemptId = paste-attempt-id
+
+### 21. Answer a decision: feedback + points come back
+POST {{API_HostAddress}}/api/v1/attempts/{{attemptId}}/decisions
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{ "decisionPointId": "wilting-dry", "optionIds": ["deep"] }
+
+### 22. The attempt so far
+GET {{API_HostAddress}}/api/v1/attempts/{{attemptId}}
+Authorization: Bearer {{learnerToken}}
+
 ### Health
 GET {{API_HostAddress}}/health
 

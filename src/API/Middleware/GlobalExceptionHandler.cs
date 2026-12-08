@@ -27,6 +27,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             UnauthorizedAccessException  => (StatusCodes.Status401Unauthorized, "Authentication is required"),
             ForbiddenAccessException     => (StatusCodes.Status403Forbidden, "Access denied"),
             UniqueConstraintViolationException => (StatusCodes.Status409Conflict, ex.Message),
+            ConcurrencyConflictException => (StatusCodes.Status409Conflict, ex.Message),
             _                            => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };
 

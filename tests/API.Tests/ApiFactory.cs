@@ -22,11 +22,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryTeacherRepository Teachers { get; } = new();
     public InMemorySectionRepository Sections { get; } = new();
     public InMemoryRefreshTokenStore RefreshTokens { get; } = new();
+    public InMemoryFarmRepository Farms { get; } = new();
+    public InMemoryCropRepository Crops { get; } = new();
+    public FixedWeather Weather { get; } = new();
+    public InMemoryAttemptRepository Attempts { get; } = new();
+    public InMemoryPointsLedger Ledger { get; }
 
     public ApiFactory() : this(new Dictionary<string, string?>()) { }
 
     // Internal so xUnit sees a single public constructor when using this as a class fixture.
-    internal ApiFactory(Dictionary<string, string?> overrides) => _overrides = overrides;
+    internal ApiFactory(Dictionary<string, string?> overrides)
+    {
+        _overrides = overrides;
+        Ledger = new InMemoryPointsLedger(Learners);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -55,6 +64,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITeacherRepository>(Teachers);
             services.AddSingleton<ISectionRepository>(Sections);
             services.AddSingleton<IRefreshTokenStore>(RefreshTokens);
+            services.AddSingleton<IFarmRepository>(Farms);
+            services.AddSingleton<ICropRepository>(Crops);
+            services.AddSingleton<IAttemptSessionRepository>(Attempts);
+            services.AddSingleton<IPointsLedger>(Ledger);
+            services.AddSingleton<Application.Abstractions.Services.IWeatherService>(Weather);
         });
     }
 }
