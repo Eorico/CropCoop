@@ -34,12 +34,15 @@ public sealed class LearningController : ControllerBase
     public async Task<IActionResult> Activity(string code, CancellationToken ct) =>
         this.OkOrProblem(await _sender.Send(new GetActivityQuery(code), ct));
 
-    /// <summary>Starts an attempt, or returns your unfinished one at this activity.</summary>
+    /// <summary>Starts an attempt, or returns your unfinished one at this activity.
+    /// With ?mode=challenge the server times the attempt and awards a medal for a fast, accurate finish.</summary>
     [HttpPost("activities/{code}/attempts")]
     [Authorize(Policy = Policies.LearnerOnly)]
     [ProducesResponseType<AttemptResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> StartAttempt(string code, CancellationToken ct) =>
-        this.OkOrProblem(await _sender.Send(new StartAttemptCommand(code), ct));
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> StartAttempt(string code, [FromQuery] string? mode, CancellationToken ct) =>
+        this.OkOrProblem(await _sender.Send(new StartAttemptCommand(code,
+            string.Equals(mode, "challenge", StringComparison.OrdinalIgnoreCase)), ct));
 
     /// <summary>Your attempt: answers so far, score and feedback.</summary>
     [HttpGet("attempts/{attemptId:guid}")]

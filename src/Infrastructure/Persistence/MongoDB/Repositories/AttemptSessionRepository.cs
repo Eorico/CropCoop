@@ -29,6 +29,10 @@ public sealed class AttemptSessionRepository : IAttemptSessionRepository
         return doc is null ? null : ToDomain(doc);
     }
 
+    public async Task<IReadOnlyList<AttemptSession>> ListCompletedAsync(LearnerId learnerId, CancellationToken ct) =>
+        (await _collection.Find(d => d.LearnerId == learnerId.Value && !d.IsOpen).SortBy(d => d.CompletedAtUtc).ToListAsync(ct))
+            .Select(ToDomain).ToList();
+
     public Task AddAsync(AttemptSession attempt, CancellationToken ct) =>
         MongoErrors.GuardUniqueAsync(
             () => _collection.InsertOneAsync(ToDocument(attempt, version: 1), cancellationToken: ct),
@@ -56,6 +60,7 @@ public sealed class AttemptSessionRepository : IAttemptSessionRepository
         MaxScore = s.MaxScore,
         Score = s.Score,
         IsOpen = !s.IsCompleted,
+        Mode = s.Mode.ToString(),
         Responses = s.Responses.Select(r => new DecisionResponseDocument
         {
             DecisionPointId = r.DecisionPointId, OptionIds = r.OptionIds.ToList(), IsCorrect = r.IsCorrect,
@@ -70,5 +75,5 @@ public sealed class AttemptSessionRepository : IAttemptSessionRepository
         d.CompletedAtUtc, d.MaxScore,
         d.Responses.Select(r => new DecisionResponse(r.DecisionPointId, r.OptionIds, r.IsCorrect, r.Credit,
             r.PointsEarned, r.Feedback, TimeSpan.FromMilliseconds(r.ElapsedMs), r.AnsweredAtUtc)),
-        d.Version);
+        d.Version, Enum.TryParse<AttemptMode>(d.Mode, out var mode) ? mode : AttemptMode.Practice);
 }

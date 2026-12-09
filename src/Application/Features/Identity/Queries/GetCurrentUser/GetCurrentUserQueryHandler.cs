@@ -1,5 +1,6 @@
 using Application.Abstractions.Persistence.Repositories;
 using Application.Abstractions.Security;
+using Application.Features.Gamification.Common;
 using Application.Features.Identity.Common;
 using Application.Features.Identity.DTOs;
 using Domain.Common;
@@ -14,10 +15,12 @@ public sealed class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQ
     private readonly ILearnerRepository _learners;
     private readonly ITeacherRepository _teachers;
     private readonly ISectionRepository _sections;
+    private readonly ProgressionService _progression;
 
     public GetCurrentUserQueryHandler(ICurrentUser currentUser, ILearnerRepository learners,
-        ITeacherRepository teachers, ISectionRepository sections)
+        ITeacherRepository teachers, ISectionRepository sections, ProgressionService progression)
     {
+        _progression = progression;
         _currentUser = currentUser;
         _learners = learners;
         _teachers = teachers;
@@ -41,6 +44,8 @@ public sealed class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQ
 
         var section = await _sections.GetByIdAsync(learner.SectionId, ct);
         var sectionSummary = section is null ? null : new SectionSummary(section.Id.Value, section.Name);
-        return new MeResponse(id, learner.Name, learner.Email.Value, nameof(Role.Learner), sectionSummary, learner.Points);
+        var standing = await _progression.StandingAsync(learner.Id, ct);
+        return new MeResponse(id, learner.Name, learner.Email.Value, nameof(Role.Learner), sectionSummary, standing.Points,
+            standing.Level.Number);
     }
 }

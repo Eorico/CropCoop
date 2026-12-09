@@ -4,6 +4,8 @@ using Application.Features.Crops.Commands.HarvestCrop;
 using Application.Features.Crops.Commands.PlantCrop;
 using Application.Features.Crops.Commands.WaterCrop;
 using Application.Features.Crops.Common;
+using Application.Features.Gamification.Common;
+using Application.Features.Inventory.Common;
 using Application.Features.Crops.Queries.GetCrop;
 using Application.Features.Crops.Queries.GetMyCrops;
 using Domain.Common;
@@ -25,6 +27,9 @@ public class CropHandlerTests
     private readonly ManualClock _clock = new();
     private readonly InMemoryLearnerRepository _learners = new();
     private readonly InMemoryPointsLedger _ledger;
+    private readonly InMemoryInventoryRepository _inventories = new();
+    private InventoryService Inventory => new(_inventories, new TestItemCatalog(), _clock);
+    private ProgressionService Progression => new(_ledger, new TestProgressionCatalog());
     private readonly LearnerId _learnerId = LearnerId.New();
     private readonly Farm _farm;
 
@@ -43,15 +48,23 @@ public class CropHandlerTests
     private Guid LockedPlot => _farm.Plots.First(p => p.Status == PlotStatus.Locked).Id.Value;
     private void Hours(double h) => _clock.Advance(TimeSpan.FromHours(h));
 
-    private Task<Result<Features.Crops.DTOs.CropResponse>> Plant(Guid plotId, string code = "pechay") =>
-        new PlantCropCommandHandler(_farms, _crops, _catalog, _weather, User(), _clock)
+    private Task<Result<Features.Crops.DTOs.PlantCropResponse>> PlantFull(Guid plotId, string code = "pechay") =>
+        new PlantCropCommandHandler(_farms, _crops, _catalog, Inventory, Progression, _weather, User(), _clock)
             .Handle(new PlantCropCommand(plotId, code), default);
+
+    private async Task<Result<Features.Crops.DTOs.CropResponse>> Plant(Guid plotId, string code = "pechay")
+    {
+        var result = await PlantFull(plotId, code);
+        return result.IsSuccess ? result.Value.Crop : result.Error;
+    }
+
+    private async Task<int> Have(string item) => (await Inventory.GetOrCreateAsync(_learnerId, default)).QuantityOf(item);
 
     private Task<Result<Features.Crops.DTOs.CareResponse>> Water(Guid cropId, LearnerId? who = null) =>
         new WaterCropCommandHandler(Access(who), _crops, _weather, _ledger, _clock).Handle(new WaterCropCommand(cropId), default);
 
     private Task<Result<Features.Crops.DTOs.HarvestResponse>> Harvest(Guid cropId) =>
-        new HarvestCropCommandHandler(Access(), _crops, _farms, _weather, _ledger, _clock).Handle(new HarvestCropCommand(cropId), default);
+        new HarvestCropCommandHandler(Access(), _crops, _farms, _weather, _ledger, Inventory, _clock).Handle(new HarvestCropCommand(cropId), default);
 
     private async Task<PlotStatus> PlotStatusOf(Guid plotId) =>
         (await _farms.GetByOwnerAsync(_learnerId, default))!.FindPlot(new PlotId(plotId))!.Status;
@@ -88,7 +101,7 @@ public class CropHandlerTests
     public async Task Planting_without_a_farm_is_404()
     {
         var stranger = LearnerId.New();
-        var result = await new PlantCropCommandHandler(_farms, _crops, _catalog, _weather, User(stranger), _clock)
+        var result = await new PlantCropCommandHandler(_farms, _crops, _catalog, Inventory, Progression, _weather, User(stranger), _clock)
             .Handle(new PlantCropCommand(EmptyPlot, "pechay"), default);
         Assert.Equal("Farm.NotFound", result.Error.Code);
     }
@@ -103,6 +116,7 @@ public class CropHandlerTests
         await Assert.ThrowsAsync<UniqueConstraintViolationException>(() => Plant(plot));
 
         Assert.Equal(PlotStatus.Empty, await PlotStatusOf(plot));
+        Assert.Equal(5, await Have("seed-pechay"));   // the seed came back
     }
 
     [Fact]
@@ -139,7 +153,7 @@ public class CropHandlerTests
     public async Task Fertilizing_a_seed_is_wrong()
     {
         var crop = (await Plant(EmptyPlot)).Value;
-        var result = await new FertilizeCropCommandHandler(Access(), _crops, _weather, _ledger, _clock)
+        var result = await new FertilizeCropCommandHandler(Access(), _crops, Inventory, _weather, _ledger, _clock)
             .Handle(new FertilizeCropCommand(crop.Id), default);
         Assert.Equal("FertilizedSeed", result.Value.Verdict);
     }
@@ -222,5 +236,72 @@ public class CropHandlerTests
         Assert.Equal(Features.Crops.Common.CropPoints.Harvest, harvest.Value.PointsAwarded);
         Assert.Equal(Features.Crops.Common.CropPoints.CorrectCare + Features.Crops.Common.CropPoints.Harvest,
             _ledger.TotalFor(_learnerId));
+    }
+
+    private Task<Result<Features.Crops.DTOs.CareResponse>> Fertilize(Guid cropId) =>
+        new FertilizeCropCommandHandler(Access(), _crops, Inventory, _weather, _ledger, _clock)
+            .Handle(new FertilizeCropCommand(cropId), default);
+
+    [Fact]
+    public async Task Planting_uses_a_seed_and_fails_cleanly_without_one()
+    {
+        var plots = _farm.Plots.Where(p => p.Status == PlotStatus.Empty).Select(p => p.Id.Value).ToList();
+
+        var planted = (await PlantFull(plots[0])).Value;
+        Assert.Equal(-1, Assert.Single(planted.Items).Change);
+        Assert.Equal(4, await Have("seed-pechay"));
+
+        await Inventory.ApplyAsync(_learnerId, "test:use-seeds", new[] { ("seed-pechay", -4) }, default);
+        var refused = await Plant(plots[1]);
+
+        Assert.Equal("Inventory.InsufficientItems", refused.Error.Code);
+        Assert.Equal(PlotStatus.Empty, await PlotStatusOf(plots[1]));   // no plot claimed
+        Assert.Equal(1, _crops.Count);
+    }
+
+    [Fact]
+    public async Task Fertilizing_uses_fertilizer_right_or_wrong_and_stops_when_out()
+    {
+        var crop = (await Plant(EmptyPlot)).Value;
+
+        var first = await Fertilize(crop.Id);      // a seed: wrong, but fertilizer is used
+        var second = await Fertilize(crop.Id);
+        var third = await Fertilize(crop.Id);
+
+        Assert.False(first.Value.IsCorrect);
+        Assert.Equal(-1, Assert.Single(first.Value.Items).Change);
+        Assert.True(second.IsSuccess);
+        Assert.Equal("Inventory.InsufficientItems", third.Error.Code);
+        Assert.Equal(0, await Have("fertilizer"));
+        Assert.Equal(2, (await _crops.GetByIdAsync(new CropId(crop.Id), default))!.CareLog.Count);
+    }
+
+    [Fact]
+    public async Task Harvest_stores_the_produce_and_returns_seeds_once()
+    {
+        var crop = (await Plant(EmptyPlot)).Value;
+        Hours(13);
+        await Water(crop.Id);
+        Hours(60);
+
+        var harvest = (await Harvest(crop.Id)).Value;
+        await Harvest(crop.Id);                     // refused: no second delivery
+
+        Assert.Equal(harvest.Quantity, await Have("produce-pechay"));
+        Assert.Equal(4 + TestCropCatalog.Pechay.SeedsReturnedOnHarvest, await Have("seed-pechay"));
+        Assert.Contains(harvest.Items, i => i.Code == "produce-pechay" && i.Change == harvest.Quantity);
+    }
+
+    [Fact]
+    public async Task Parallel_plantings_on_different_plots_all_succeed_but_one_plot_takes_one_crop()
+    {
+        var plots = _farm.Plots.Where(p => p.Status == PlotStatus.Empty).Select(p => p.Id.Value).ToList();
+
+        var results = await Task.WhenAll(plots.Concat(new[] { plots[0] }).Select(p => Task.Run(() => Plant(p))));
+
+        Assert.Equal(3, results.Count(r => r.IsSuccess));
+        Assert.Equal("Crop.PlotOccupied", Assert.Single(results, r => r.IsFailure).Error.Code);
+        Assert.Equal(5 - 3, await Have("seed-pechay"));
+        Assert.All(plots, p => Assert.Equal(PlotStatus.Occupied, PlotStatusOf(p).Result));
     }
 }

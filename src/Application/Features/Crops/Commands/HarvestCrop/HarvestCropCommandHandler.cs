@@ -3,6 +3,8 @@ using Application.Abstractions.Persistence.Repositories;
 using Application.Abstractions.Services;
 using Application.Features.Crops.Common;
 using Application.Features.Crops.DTOs;
+using Application.Features.Inventory.Common;
+using Application.Features.Inventory.DTOs;
 using Domain.Common;
 using Domain.Crops.Entities;
 using Domain.Crops.ValueObjects;
@@ -19,16 +21,18 @@ public sealed class HarvestCropCommandHandler : IRequestHandler<HarvestCropComma
     private readonly IFarmRepository _farms;
     private readonly IWeatherService _weather;
     private readonly IPointsLedger _ledger;
+    private readonly InventoryService _inventory;
     private readonly TimeProvider _time;
 
     public HarvestCropCommandHandler(CropAccess access, ICropRepository crops, IFarmRepository farms,
-        IWeatherService weather, IPointsLedger ledger, TimeProvider time)
+        IWeatherService weather, IPointsLedger ledger, InventoryService inventory, TimeProvider time)
     {
         _access = access;
         _crops = crops;
         _farms = farms;
         _weather = weather;
         _ledger = ledger;
+        _inventory = inventory;
         _time = time;
     }
 
@@ -51,10 +55,15 @@ public sealed class HarvestCropCommandHandler : IRequestHandler<HarvestCropComma
 
         var points = await _ledger.AwardAsync(CropPoints.ForHarvest(crop, now), ct) ? CropPoints.Harvest : 0;
 
-        // Phase 5: the harvest goes into the learner's inventory.
+        // The produce, plus some seeds to plant again, go to the inventory once (keyed by the crop).
+        var gains = new List<(string, int)> { (definition.ProduceItemCode, harvest.Quantity) };
+        if (definition.SeedsReturnedOnHarvest > 0) gains.Add((definition.SeedItemCode, definition.SeedsReturnedOnHarvest));
+        var stored = await _inventory.ApplyAsync(crop.OwnerId, CropItems.HarvestOperation(crop), gains, ct);
+        var items = stored.IsSuccess ? stored.Value.ToResponse(_inventory) : Array.Empty<ItemChangeResponse>();
+
         return new HarvestResponse(harvest.Quantity, harvest.Unit,
             CropFeedback.ForHarvest(harvest.Quantity, harvest.Unit, crop.Mistakes), points,
-            crop.ToResponse(definition, now, weather));
+            crop.ToResponse(definition, now, weather), items);
     }
 
     // The crop is already harvested, so the plot must be freed even if the farm changed meanwhile.

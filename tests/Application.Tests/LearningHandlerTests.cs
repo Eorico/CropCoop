@@ -49,7 +49,7 @@ public class LearningHandlerTests
         new() { IsAuthenticated = true, Role = "Learner", UserId = (id ?? _learner.Id).Value };
 
     private Task<Result<Features.Learning.DTOs.AttemptResponse>> Start(LearnerId? who = null) =>
-        new StartAttemptCommandHandler(_attempts, _catalog, User(who), _clock)
+        new StartAttemptCommandHandler(_attempts, _catalog, new Application.Features.Gamification.Common.ProgressionService(_ledger, new TestProgressionCatalog()), User(who), _clock)
             .Handle(new StartAttemptCommand("watering"), default);
 
     private Task<Result<Features.Learning.DTOs.DecisionResultResponse>> Submit(Guid attemptId, string decision,

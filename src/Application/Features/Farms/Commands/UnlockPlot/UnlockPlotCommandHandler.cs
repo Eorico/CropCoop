@@ -13,12 +13,14 @@ public sealed class UnlockPlotCommandHandler : IRequestHandler<UnlockPlotCommand
 {
     private readonly IFarmRepository _farms;
     private readonly ILearnerRepository _learners;
+    private readonly IPointsLedger _ledger;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
 
-    public UnlockPlotCommandHandler(IFarmRepository farms, ILearnerRepository learners,
+    public UnlockPlotCommandHandler(IFarmRepository farms, ILearnerRepository learners, IPointsLedger ledger,
         ICurrentUser currentUser, TimeProvider time)
     {
+        _ledger = ledger;
         _farms = farms;
         _learners = learners;
         _currentUser = currentUser;
@@ -36,12 +38,12 @@ public sealed class UnlockPlotCommandHandler : IRequestHandler<UnlockPlotCommand
         if (plot is null) return FarmErrors.PlotNotFound;
         if (plot.IsUnlocked) return FarmErrors.PlotAlreadyUnlocked;
 
-        // Points come from the server's record, never from the request.
-        var learner = await _learners.GetByIdAsync(learnerId, ct);
-        if (learner is null) return FarmErrors.LearnerNotFound;
-        if (learner.Points < plot.UnlockCost) return FarmErrors.NotEnoughPoints(plot.UnlockCost, learner.Points);
+        // Points come from the ledger (the server's record), never from the request.
+        if (await _learners.GetByIdAsync(learnerId, ct) is null) return FarmErrors.LearnerNotFound;
+        var points = await _ledger.SettleAsync(learnerId, ct);
+        if (points < plot.UnlockCost) return FarmErrors.NotEnoughPoints(plot.UnlockCost, points);
 
-        farm.UnlockPlot(plot.Id, learner.Points, _time.GetUtcNow().UtcDateTime);
+        farm.UnlockPlot(plot.Id, points, _time.GetUtcNow().UtcDateTime);
         await _farms.UpdateAsync(farm, ct);   // optimistic concurrency: a parallel unlock gets 409
 
         return farm.ToResponse();

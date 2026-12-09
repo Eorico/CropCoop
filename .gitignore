@@ -7,10 +7,6 @@
 # CropCoop: secrets & local config (never commit these)
 # ==========================================================
 # dotenv files: real values stay local, only the template is tracked
-.env
-.env.*
-**/.env
-**/.env.*
 !.env.example
 !**/.env.example
 
@@ -419,7 +415,6 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # VS Code files for those working on multiple tools
-.vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
@@ -524,3 +519,5 @@ $RECYCLE.BIN/
 docs/
 Claude outputs/
 .claude/
+credentials
+config.bat

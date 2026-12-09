@@ -73,7 +73,7 @@ public class FarmEndpointTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, tooPoor.StatusCode);
         Assert.Contains("Farm.NotEnoughPoints", await tooPoor.Content.ReadAsStringAsync());
 
-        _factory.Learners.Items.Single(l => l.Id == new LearnerId(learner.User.Id)).AwardPoints(locked.UnlockCost);
+        await _factory.Ledger.GiveAsync(new LearnerId(learner.User.Id), locked.UnlockCost);
 
         var unlocked = await PostAsync(url, learner.AccessToken);
         var twice = await PostAsync(url, learner.AccessToken);

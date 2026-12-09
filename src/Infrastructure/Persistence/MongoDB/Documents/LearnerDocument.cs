@@ -18,6 +18,10 @@ public sealed class LearnerDocument
     public string Email { get; set; } = default!;
     public string PasswordHash { get; set; } = default!;
     public string Role { get; set; } = default!;
+    // A cache of the ledger total, kept in step by PointsLedger (the ledger is authoritative).
     public int Points { get; set; }
+
+    // Ids of the latest ledger entries added to Points, so adding one is safe to repeat.
+    public List<string> RecentAwards { get; set; } = new();
     public DateTime CreatedAtUtc { get; set; }
 }

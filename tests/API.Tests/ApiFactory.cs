@@ -26,6 +26,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryCropRepository Crops { get; } = new();
     public FixedWeather Weather { get; } = new();
     public InMemoryAttemptRepository Attempts { get; } = new();
+    public InMemoryInventoryRepository Inventories { get; } = new();
+    public InMemoryLearnerRewardRepository Rewards { get; } = new();
+    public InMemoryCoopRepository Coops { get; } = new();
+    public InMemoryChickenRepository Chickens { get; } = new();
+    public InMemoryMissionRepository Missions { get; } = new();
+    public InMemoryMissionCompletionRepository MissionCompletions { get; } = new();
+    public InMemoryLearnerBadgeRepository Badges { get; } = new();
+    public InMemoryLearnerProgressRepository Progress { get; } = new();
     public InMemoryPointsLedger Ledger { get; }
 
     public ApiFactory() : this(new Dictionary<string, string?>()) { }
@@ -67,6 +75,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IFarmRepository>(Farms);
             services.AddSingleton<ICropRepository>(Crops);
             services.AddSingleton<IAttemptSessionRepository>(Attempts);
+            services.AddSingleton<IInventoryRepository>(Inventories);
+            services.AddSingleton<ILearnerRewardRepository>(Rewards);
+            services.AddSingleton<ICoopRepository>(Coops);
+            services.AddSingleton<IChickenRepository>(Chickens);
+            services.AddSingleton<IMissionRepository>(Missions);
+            services.AddSingleton<IMissionCompletionRepository>(MissionCompletions);
+            services.AddSingleton<ILearnerBadgeRepository>(Badges);
+            services.AddSingleton<ILearnerProgressRepository>(Progress);
             services.AddSingleton<IPointsLedger>(Ledger);
             services.AddSingleton<Application.Abstractions.Services.IWeatherService>(Weather);
         });

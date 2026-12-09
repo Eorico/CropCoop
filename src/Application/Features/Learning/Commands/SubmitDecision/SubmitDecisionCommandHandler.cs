@@ -8,6 +8,7 @@ using Domain.Gamification.ValueObjects;
 using Domain.Learning.Entities;
 using Domain.Learning.Rules;
 using Domain.Learning.ValueObjects;
+using Application.Features.Reporting.Common;
 using MediatR;
 
 namespace Application.Features.Learning.Commands.SubmitDecision;
@@ -20,10 +21,13 @@ public sealed class SubmitDecisionCommandHandler : IRequestHandler<SubmitDecisio
     private readonly DecisionScorer _scorer;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _time;
+    private readonly ProgressProjector? _projector;
 
     public SubmitDecisionCommandHandler(IAttemptSessionRepository attempts, IActivityCatalog catalog,
-        IPointsLedger ledger, DecisionScorer scorer, ICurrentUser currentUser, TimeProvider time)
+        IPointsLedger ledger, DecisionScorer scorer, ICurrentUser currentUser, TimeProvider time,
+        ProgressProjector? projector = null)
     {
+        _projector = projector;
         _attempts = attempts;
         _catalog = catalog;
         _ledger = ledger;
@@ -47,8 +51,8 @@ public sealed class SubmitDecisionCommandHandler : IRequestHandler<SubmitDecisio
         // (and any award lost before is completed now: the ledger pays each source once).
         if (attempt.ResponseTo(decision.Id) is { } recorded)
         {
-            var (late, lateBonus) = await AwardAsync(attempt, activity, recorded, ct);
-            return Result(attempt, activity, recorded, late, isReplay: true, lateBonus);
+            var (late, lateBonus, lateMedal) = await AwardAsync(attempt, activity, recorded, ct);
+            return Result(attempt, activity, recorded, late, isReplay: true, lateBonus, lateMedal);
         }
 
         if (cmd.OptionIds.Any(id => !decision.HasOption(id))) return LearningErrors.InvalidChoice;
@@ -57,11 +61,14 @@ public sealed class SubmitDecisionCommandHandler : IRequestHandler<SubmitDecisio
         var response = attempt.Answer(activity, decision.Id, new LearnerChoice(cmd.OptionIds), _scorer, now);
         await _attempts.UpdateAsync(attempt, ct);   // a parallel answer to the same attempt gets 409
 
-        var (awarded, bonus) = await AwardAsync(attempt, activity, response, ct);
-        return Result(attempt, activity, response, awarded, isReplay: false, bonus);
+        var (awarded, bonus, medal) = await AwardAsync(attempt, activity, response, ct);
+
+        // A finished attempt updates the learner_progress projection (and the section report).
+        if (attempt.IsCompleted && _projector is not null) await _projector.TryRefreshAsync(attempt.LearnerId, ct);
+        return Result(attempt, activity, response, awarded, isReplay: false, bonus, medal);
     }
 
-    private async Task<(int Awarded, int Bonus)> AwardAsync(AttemptSession attempt, Activity activity,
+    private async Task<(int Awarded, int Bonus, int Medal)> AwardAsync(AttemptSession attempt, Activity activity,
         DecisionResponse response, CancellationToken ct)
     {
         var now = _time.GetUtcNow().UtcDateTime;
@@ -75,12 +82,22 @@ public sealed class SubmitDecisionCommandHandler : IRequestHandler<SubmitDecisio
             $"{activity.Title}: completed", now, Origin(attempt)), ct)
             ? activity.CompletionBonus : 0;
 
-        return (awarded, bonus);
+        // A finished challenge pays its medal tiers (each tier once per learner per activity).
+        var medalPoints = 0;
+        if (attempt.ChallengeResultFor(activity) is { Medal: not ChallengeMedal.None } challenge)
+            foreach (var (tier, points) in LearningPoints.MedalTiers.Where(t => t.Tier <= challenge.Medal))
+                if (await _ledger.AwardAsync(new PointAward(attempt.LearnerId, points,
+                        LearningPoints.ForMedalTier(attempt.LearnerId, activity.Code, tier),
+                        $"{activity.Title}: {tier} challenge medal", now, Origin(attempt)), ct))
+                    medalPoints += points;
+
+        return (awarded, bonus, medalPoints);
     }
 
     private static string Origin(AttemptSession attempt) => $"attempt:{attempt.Id.Value}";
 
     private static DecisionResultResponse Result(AttemptSession attempt, Activity activity, DecisionResponse response,
-        int awarded, bool isReplay, int bonus) =>
-        new(response.ToResponse(activity), awarded, isReplay, attempt.IsCompleted, bonus, attempt.Score, attempt.MaxScore);
+        int awarded, bool isReplay, int bonus, int medalPoints) =>
+        new(response.ToResponse(activity), awarded, isReplay, attempt.IsCompleted, bonus, attempt.Score, attempt.MaxScore,
+            attempt.ToChallengeResponse(activity, medalPoints));
 }

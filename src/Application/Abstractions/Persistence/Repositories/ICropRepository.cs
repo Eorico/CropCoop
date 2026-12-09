@@ -11,6 +11,9 @@ public interface ICropRepository
     // Crops still in the ground (not harvested), oldest first.
     Task<IReadOnlyList<Crop>> ListActiveByOwnerAsync(LearnerId ownerId, CancellationToken ct);
 
+    // Crops the learner has harvested, oldest harvest first.
+    Task<IReadOnlyList<Crop>> ListHarvestedByOwnerAsync(LearnerId ownerId, CancellationToken ct);
+
     // Throws UniqueConstraintViolationException if the plot already has a growing crop.
     Task AddAsync(Crop crop, CancellationToken ct);
 

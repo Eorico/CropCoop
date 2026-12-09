@@ -3,7 +3,7 @@ using Domain.Learning.ValueObjects;
 
 namespace Infrastructure.Catalog;
 
-// Starter learning activities for crop care (plan section 9, competency map A, C, D, F).
+// Starter learning activities for crop care and poultry management (plan section 9 competency maps).
 // Content lives here for now; it can move to MongoDB (Admin-authored) behind IActivityCatalog.
 public sealed class StaticActivityCatalog : IActivityCatalog
 {
@@ -103,6 +103,128 @@ public sealed class StaticActivityCatalog : IActivityCatalog
                     new[] { "morning", "cut", "trim", "shade" }, 5,
                     "Correct. This keeps the harvest fresh and clean.",
                     "Harvest in the cool morning, cut cleanly at the base, trim damaged leaves, then keep it cool and shaded."),
+            }, completionBonus: 10, requiredLevel: 2),
+
+        // ---- Poultry management (plan section 9, competency map A-F) ----
+
+        new("poultry-housing", 1, "Housing and Ventilation", "Poultry A: Housing",
+            "Keep the chicken house dry, airy and safe.",
+            new[]
+            {
+                new DecisionPoint("stuffy-coop", "It is a hot afternoon and the coop smells of ammonia. The birds are panting. What do you do first?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("vent", "Open the vents and side curtains for airflow"), O("close", "Close the coop to keep out the heat"),
+                            O("feed", "Give extra feed"), O("lights", "Turn on more lights") },
+                    new[] { "vent" }, 5,
+                    "Right. Airflow carries away heat and ammonia; panting birds are overheating.",
+                    "Open the vents first. Ammonia and heat build up in a closed coop and make birds sick."),
+                new DecisionPoint("good-house", "Which make a good chicken house? Pick all that apply.",
+                    DecisionKind.MultipleChoice,
+                    new[] { O("dry", "Dry litter on the floor"), O("space", "Enough floor space per bird"),
+                            O("drafts", "Strong cold drafts at night"), O("perch", "Perches and nest boxes") },
+                    new[] { "dry", "space", "perch" }, 5,
+                    "Correct. Dry litter, enough space, perches and nests keep birds healthy and laying.",
+                    "A good house has dry litter, enough space, perches and nest boxes. Cold drafts at night cause illness."),
+            }, completionBonus: 10),
+
+        new("poultry-feeding", 1, "Feeding", "Poultry B: Feeding",
+            "Give the right feed at the right age, on schedule.",
+            new[]
+            {
+                new DecisionPoint("chick-feed", "Your chicks are two weeks old and the feeder is empty. Which feed do you give?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("starter", "Chick starter feed"), O("layer", "Layer feed"),
+                            O("scraps", "Kitchen scraps only"), O("rice", "Uncooked rice") },
+                    new[] { "starter" }, 5,
+                    "Yes. Starter feed has the extra protein chicks need to grow.",
+                    "Chicks need starter feed. Layer feed has calcium for eggshells that young birds do not need."),
+                new DecisionPoint("layer-calcium", "Why do laying hens get layer feed?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("calcium", "It has extra calcium for strong eggshells"), O("fat", "It makes them fat"),
+                            O("cheap", "It is the cheapest feed"), O("taste", "Hens like the taste better") },
+                    new[] { "calcium" }, 5,
+                    "Correct. Each eggshell uses a lot of calcium.",
+                    "Layer feed has extra calcium; without it, hens lay thin-shelled eggs."),
+            }, completionBonus: 10),
+
+        new("poultry-water", 1, "Clean Water", "Poultry C: Water",
+            "Keep drinkers clean and full.",
+            new[]
+            {
+                new DecisionPoint("dirty-drinker", "The drinker has green slime and dirty water. Put the steps in order.",
+                    DecisionKind.OrderedSteps,
+                    new[] { O("empty", "Empty the old water"), O("scrub", "Scrub the drinker"),
+                            O("rinse", "Rinse it with clean water"), O("refill", "Refill with fresh, clean water") },
+                    new[] { "empty", "scrub", "rinse", "refill" }, 5,
+                    "Right order. A scrubbed, rinsed drinker stops germs growing in the water.",
+                    "Empty it, scrub off the slime, rinse, then refill. Dirty drinkers spread disease."),
+                new DecisionPoint("hot-day-water", "On a hot day, what happens to how much your birds drink?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("more", "They drink much more; check the water more often"), O("less", "They drink less"),
+                            O("same", "No change"), O("none", "They stop drinking") },
+                    new[] { "more" }, 5,
+                    "Yes. Birds cool themselves by drinking; on hot days check and refill more often.",
+                    "Birds drink much more in the heat. Running out of water quickly stops laying."),
+            }, completionBonus: 10),
+
+        new("poultry-biosecurity", 1, "Sanitation and Biosecurity", "Poultry D: Sanitation and biosecurity",
+            "Stop disease from getting in and spreading.",
+            new[]
+            {
+                new DecisionPoint("prevent-spread", "Which steps help prevent disease spreading? Pick all that apply.",
+                    DecisionKind.MultipleChoice,
+                    new[] { O("footbath", "Use a footbath with disinfectant at the coop door"), O("quarantine", "Keep new birds apart for two weeks"),
+                            O("visitors", "Let visitors walk in freely"), O("clean", "Remove droppings and wet litter regularly") },
+                    new[] { "footbath", "quarantine", "clean" }, 6,
+                    "Correct. Footbaths, quarantine and regular cleaning stop germs coming in and building up.",
+                    "Footbaths, quarantining new birds and regular cleaning prevent disease. Free visitor access brings germs in."),
+                new DecisionPoint("cleaning-steps", "Put the steps for cleaning the coop in order.",
+                    DecisionKind.OrderedSteps,
+                    new[] { O("remove", "Remove old litter and droppings"), O("wash", "Wash floors and walls"),
+                            O("disinfect", "Apply disinfectant"), O("dry", "Let it dry, then add fresh litter") },
+                    new[] { "remove", "wash", "disinfect", "dry" }, 5,
+                    "Right. Disinfectant only works on a surface that is already clean.",
+                    "Remove litter, wash, disinfect, then dry and re-litter. Disinfectant does not work through dirt."),
+            }, completionBonus: 10),
+
+        new("poultry-health", 1, "Health Monitoring", "Poultry E: Health monitoring",
+            "Spot sick birds early and respond.",
+            new[]
+            {
+                new DecisionPoint("lethargic-bird", "One hen is sitting fluffed up, eyes half closed, and not eating. What do you do first?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("isolate", "Separate her from the flock and watch her closely"), O("ignore", "Wait a week and see"),
+                            O("more-feed", "Give the whole flock more feed"), O("bath", "Give her a cold bath") },
+                    new[] { "isolate" }, 5,
+                    "Right. Isolating a sick bird protects the flock while you watch or get help.",
+                    "Separate her first. A sick bird can infect the whole flock; then watch her or call an animal health worker."),
+                new DecisionPoint("illness-signs", "Which are signs of illness? Pick all of them.",
+                    DecisionKind.Identification,
+                    new[] { O("droop", "Drooping wings"), O("diarrhea", "Watery or bloody droppings"),
+                            O("bright", "Bright eyes and active scratching"), O("sneeze", "Sneezing or wheezing"), O("eat", "Eating eagerly") },
+                    new[] { "droop", "diarrhea", "sneeze" }, 6,
+                    "All found. Drooping wings, bad droppings and breathing noises mean a bird needs attention.",
+                    "Drooping wings, watery or bloody droppings and sneezing are illness signs. Bright eyes and eager eating are healthy."),
+            }, completionBonus: 10),
+
+        new("poultry-production", 1, "Egg Production", "Poultry F: Production",
+            "Collect, check and handle eggs.",
+            new[]
+            {
+                new DecisionPoint("collect-often", "How often should you collect eggs?",
+                    DecisionKind.SingleChoice,
+                    new[] { O("daily", "At least once a day"), O("weekly", "Once a week"),
+                            O("full", "Only when the nest is full"), O("never", "Leave them for the hen") },
+                    new[] { "daily" }, 5,
+                    "Yes. Daily collection keeps eggs clean, fresh and unbroken.",
+                    "Collect at least daily. Eggs left in the nest get dirty, cracked or broody hens sit on them."),
+                new DecisionPoint("reject-eggs", "Which eggs should you set aside instead of selling or storing? Pick all of them.",
+                    DecisionKind.Identification,
+                    new[] { O("cracked", "Cracked eggs"), O("dirty", "Eggs covered in droppings"), O("clean", "Clean, whole eggs"),
+                            O("thin", "Very thin or soft shells") },
+                    new[] { "cracked", "dirty", "thin" }, 6,
+                    "Correct. Cracked, dirty and thin-shelled eggs can let germs in.",
+                    "Cracked, dirty and thin-shelled eggs should be set aside; clean whole eggs are good."),
             }, completionBonus: 10),
     };
 

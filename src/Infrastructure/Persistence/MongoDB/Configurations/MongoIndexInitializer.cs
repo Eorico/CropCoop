@@ -97,6 +97,10 @@ public sealed class MongoIndexInitializer : IHostedService
                 Name = "LearnerId_ActivityCode_open_unique",
                 PartialFilterExpression = Builders<AttemptSessionDocument>.Filter.Eq(d => d.IsOpen, true)
             }), cancellationToken: ct);
+        // A learner's finished attempts, in order (missions and badges count them).
+        await attempts.Indexes.CreateOneAsync(new CreateIndexModel<AttemptSessionDocument>(
+            Builders<AttemptSessionDocument>.IndexKeys.Ascending(d => d.LearnerId).Ascending(d => d.IsOpen).Ascending(d => d.CompletedAtUtc),
+            new CreateIndexOptions<AttemptSessionDocument> { Name = "LearnerId_IsOpen_CompletedAtUtc" }), cancellationToken: ct);
 
         // The points ledger pays each source once (SourceKey unique) and lists a learner's history.
         var ledger = db.GetCollection<PointsLedgerEntryDocument>(Collections.PointsLedger);
@@ -105,8 +109,49 @@ public sealed class MongoIndexInitializer : IHostedService
             new CreateIndexModel<PointsLedgerEntryDocument>(
                 Builders<PointsLedgerEntryDocument>.IndexKeys.Ascending(d => d.SourceKey), unique),
             new CreateIndexModel<PointsLedgerEntryDocument>(
-                Builders<PointsLedgerEntryDocument>.IndexKeys.Ascending(d => d.LearnerId).Descending(d => d.AtUtc))
+                Builders<PointsLedgerEntryDocument>.IndexKeys.Ascending(d => d.LearnerId).Descending(d => d.AtUtc)),
+            // Finds awards whose balance update was cut short (only those carry Applied = false).
+            new CreateIndexModel<PointsLedgerEntryDocument>(
+                Builders<PointsLedgerEntryDocument>.IndexKeys.Ascending(d => d.LearnerId),
+                new CreateIndexOptions<PointsLedgerEntryDocument>
+                {
+                    Name = "LearnerId_pending",
+                    PartialFilterExpression = Builders<PointsLedgerEntryDocument>.Filter.Eq(d => d.Applied, false)
+                })
         }, ct);
+
+        // One coop per learner; a learner's birds are listed by owner.
+        var coops = db.GetCollection<CoopDocument>(Collections.Coops);
+        await coops.Indexes.CreateOneAsync(new CreateIndexModel<CoopDocument>(
+            Builders<CoopDocument>.IndexKeys.Ascending(d => d.OwnerId), unique), cancellationToken: ct);
+        var chickens = db.GetCollection<ChickenDocument>(Collections.Chickens);
+        await chickens.Indexes.CreateOneAsync(new CreateIndexModel<ChickenDocument>(
+            Builders<ChickenDocument>.IndexKeys.Ascending(d => d.OwnerId)), cancellationToken: ct);
+
+        // Missions are listed per section; completions per learner and per mission (the _id,
+        // "{missionId}:{learnerId}", makes each completion unique). Badges: _id "{learnerId}:{code}".
+        var missions = db.GetCollection<MissionDocument>(Collections.Missions);
+        await missions.Indexes.CreateOneAsync(new CreateIndexModel<MissionDocument>(
+            Builders<MissionDocument>.IndexKeys.Ascending(d => d.SectionId).Descending(d => d.AssignedAtUtc)), cancellationToken: ct);
+        var completions = db.GetCollection<MissionCompletionDocument>(Collections.MissionCompletions);
+        await completions.Indexes.CreateManyAsync(new[]
+        {
+            new CreateIndexModel<MissionCompletionDocument>(Builders<MissionCompletionDocument>.IndexKeys.Ascending(d => d.LearnerId)),
+            new CreateIndexModel<MissionCompletionDocument>(Builders<MissionCompletionDocument>.IndexKeys.Ascending(d => d.MissionId)),
+        }, cancellationToken: ct);
+        var badges = db.GetCollection<LearnerBadgeDocument>(Collections.LearnerBadges);
+        await badges.Indexes.CreateOneAsync(new CreateIndexModel<LearnerBadgeDocument>(
+            Builders<LearnerBadgeDocument>.IndexKeys.Ascending(d => d.LearnerId)), cancellationToken: ct);
+
+        // The learner_progress read model (_id = learner) is read per section for class reports.
+        var progress = db.GetCollection<LearnerProgressDocument>(Collections.LearnerProgress);
+        await progress.Indexes.CreateOneAsync(new CreateIndexModel<LearnerProgressDocument>(
+            Builders<LearnerProgressDocument>.IndexKeys.Ascending(d => d.SectionId)), cancellationToken: ct);
+
+        // A learner's claimed rewards: the _id is "{learnerId}:{rewardCode}", so each is claimed once.
+        var rewards = db.GetCollection<LearnerRewardDocument>(Collections.LearnerRewards);
+        await rewards.Indexes.CreateOneAsync(new CreateIndexModel<LearnerRewardDocument>(
+            Builders<LearnerRewardDocument>.IndexKeys.Ascending(d => d.LearnerId)), cancellationToken: ct);
 
         // Refresh tokens are looked up by hash (the _id) and revoked by family.
         // MongoDB deletes each one a day after it expires.

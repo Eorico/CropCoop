@@ -129,6 +129,108 @@ Content-Type: application/json
 GET {{API_HostAddress}}/api/v1/attempts/{{attemptId}}
 Authorization: Bearer {{learnerToken}}
 
+### 23. My inventory (starts with a starter kit of seeds and fertilizer)
+GET {{API_HostAddress}}/api/v1/inventory
+Authorization: Bearer {{learnerToken}}
+
+### 24. Item catalog
+GET {{API_HostAddress}}/api/v1/inventory/catalog
+Authorization: Bearer {{learnerToken}}
+
+### 25. My points and level
+GET {{API_HostAddress}}/api/v1/points/me
+Authorization: Bearer {{learnerToken}}
+
+### 26. My points history
+GET {{API_HostAddress}}/api/v1/points/me/history?page=1&pageSize=20
+Authorization: Bearer {{learnerToken}}
+
+### 27. Level thresholds
+GET {{API_HostAddress}}/api/v1/levels
+Authorization: Bearer {{learnerToken}}
+
+### 28. Rewards (Locked / Available / Claimed)
+GET {{API_HostAddress}}/api/v1/rewards
+Authorization: Bearer {{learnerToken}}
+
+### 29. Claim a reward
+POST {{API_HostAddress}}/api/v1/rewards/farm-sign/claim
+Authorization: Bearer {{learnerToken}}
+
+### 30. Breeds
+GET {{API_HostAddress}}/api/v1/poultry/breeds
+Authorization: Bearer {{learnerToken}}
+
+### 31. Build my coop (level 2)
+POST {{API_HostAddress}}/api/v1/poultry/coop
+Authorization: Bearer {{learnerToken}}
+
+### 32. My coop
+GET {{API_HostAddress}}/api/v1/poultry/coop
+Authorization: Bearer {{learnerToken}}
+
+### 33. Get a chick
+POST {{API_HostAddress}}/api/v1/poultry/chickens
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{ "breedCode": "native", "name": "Inahin" }
+
+### 34. Feed a bird (set chickenId)
+POST {{API_HostAddress}}/api/v1/poultry/chickens/{{chickenId}}/feed
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{ "feedItemCode": "feed-starter" }
+
+### 35. Water / collect eggs / clean coop / daily ration
+POST {{API_HostAddress}}/api/v1/poultry/chickens/{{chickenId}}/collect
+Authorization: Bearer {{learnerToken}}
+
+### 36. Timed challenge (the server times start to last answer; fast + 80% right = medal)
+POST {{API_HostAddress}}/api/v1/activities/crop-watering/attempts?mode=challenge
+Authorization: Bearer {{learnerToken}}
+
+### 37. Badges, and claiming one
+GET {{API_HostAddress}}/api/v1/badges
+Authorization: Bearer {{learnerToken}}
+
+###
+POST {{API_HostAddress}}/api/v1/badges/first-lesson/claim
+Authorization: Bearer {{learnerToken}}
+
+### 38. Teacher: assign a mission to a section (set sectionId)
+POST {{API_HostAddress}}/api/v1/teacher/sections/{{sectionId}}/missions
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Water wise",
+  "description": "Learn how and when to water.",
+  "goals": [ { "kind": "CompleteActivity", "code": "crop-watering", "count": 1 }, { "kind": "HarvestCrops", "count": 1 } ],
+  "rewardPoints": 10
+}
+
+### 39. Teacher: section missions with completion counts / close one
+GET {{API_HostAddress}}/api/v1/teacher/sections/{{sectionId}}/missions
+Authorization: Bearer {{teacherToken}}
+
+### 40. Learner: my missions, and completing one (set missionId)
+GET {{API_HostAddress}}/api/v1/missions
+Authorization: Bearer {{learnerToken}}
+
+###
+POST {{API_HostAddress}}/api/v1/missions/{{missionId}}/complete
+Authorization: Bearer {{learnerToken}}
+
+### 41. Teacher: class report for a section (set sectionId)
+GET {{API_HostAddress}}/api/v1/teacher/sections/{{sectionId}}/report
+Authorization: Bearer {{teacherToken}}
+
+### 42. Teacher: one learner's progress (set learnerId)
+GET {{API_HostAddress}}/api/v1/teacher/learners/{{learnerId}}/progress
+Authorization: Bearer {{teacherToken}}
+
 ### Health
 GET {{API_HostAddress}}/health
 

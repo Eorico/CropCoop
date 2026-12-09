@@ -18,9 +18,18 @@ public sealed record CropDefinition
     public string YieldUnit { get; }
     public IGrowthRule GrowthRule { get; }
 
+    // Inventory links: planting uses one seed; harvest gives the produce plus some seeds back.
+    public string SeedItemCode { get; }
+    public string ProduceItemCode { get; }
+    public int SeedsReturnedOnHarvest { get; }
+
+    // The learner level needed to plant it.
+    public int RequiredLevel { get; }
+
     public CropDefinition(string code, string name, TimeSpan seedlingAfter, TimeSpan vegetativeAfter,
         TimeSpan matureAfter, TimeSpan waterInterval, TimeSpan fertilizeInterval, int baseYield,
-        string yieldUnit, IGrowthRule? growthRule = null)
+        string yieldUnit, IGrowthRule? growthRule = null, string? seedItemCode = null,
+        string? produceItemCode = null, int seedsReturnedOnHarvest = 2, int requiredLevel = 1)
     {
         if (string.IsNullOrWhiteSpace(code)) throw new DomainException("A crop needs a code.");
         if (string.IsNullOrWhiteSpace(name)) throw new DomainException("A crop needs a name.");
@@ -39,7 +48,13 @@ public sealed record CropDefinition
         FertilizeInterval = fertilizeInterval;
         BaseYield = baseYield;
         YieldUnit = yieldUnit;
+        if (seedsReturnedOnHarvest < 0) throw new DomainException("Seeds returned cannot be negative.");
+        if (requiredLevel < 1) throw new DomainException("A crop's level must be at least 1.");
+        RequiredLevel = requiredLevel;
         GrowthRule = growthRule ?? StagedGrowthRule.Instance;
+        SeedItemCode = seedItemCode ?? $"seed-{code}";
+        ProduceItemCode = produceItemCode ?? $"produce-{code}";
+        SeedsReturnedOnHarvest = seedsReturnedOnHarvest;
     }
 }
 

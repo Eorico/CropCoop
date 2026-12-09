@@ -18,6 +18,7 @@ public sealed class AttemptSession : AggregateRoot<AttemptId>
     public DateTime StartedAtUtc { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
     public int MaxScore { get; private set; }
+    public AttemptMode Mode { get; private set; }
     public IReadOnlyList<DecisionResponse> Responses => _responses.AsReadOnly();
 
     public bool IsCompleted => CompletedAtUtc is not null;
@@ -25,7 +26,8 @@ public sealed class AttemptSession : AggregateRoot<AttemptId>
 
     private AttemptSession() { }
 
-    public static AttemptSession Start(LearnerId learnerId, Activity activity, DateTime nowUtc)
+    public static AttemptSession Start(LearnerId learnerId, Activity activity, DateTime nowUtc,
+        AttemptMode mode = AttemptMode.Practice)
     {
         if (learnerId.Value == Guid.Empty) throw new DomainException("An attempt needs a learner.");
         return new AttemptSession
@@ -35,13 +37,14 @@ public sealed class AttemptSession : AggregateRoot<AttemptId>
             ActivityCode = activity.Code,
             ActivityVersion = activity.Version,
             StartedAtUtc = nowUtc,
-            MaxScore = activity.MaxPoints
+            MaxScore = activity.MaxPoints,
+            Mode = mode
         };
     }
 
     public static AttemptSession FromPersistence(AttemptId id, LearnerId learnerId, string activityCode,
         int activityVersion, DateTime startedAtUtc, DateTime? completedAtUtc, int maxScore,
-        IEnumerable<DecisionResponse> responses, long version)
+        IEnumerable<DecisionResponse> responses, long version, AttemptMode mode = AttemptMode.Practice)
     {
         var session = new AttemptSession
         {
@@ -51,7 +54,8 @@ public sealed class AttemptSession : AggregateRoot<AttemptId>
             ActivityVersion = activityVersion,
             StartedAtUtc = startedAtUtc,
             CompletedAtUtc = completedAtUtc,
-            MaxScore = maxScore
+            MaxScore = maxScore,
+            Mode = mode
         };
         session._responses.AddRange(responses);
         session.RestoreVersion(version);
@@ -59,6 +63,14 @@ public sealed class AttemptSession : AggregateRoot<AttemptId>
     }
 
     public bool IsOwnedBy(Guid learnerId) => LearnerId.Value == learnerId;
+
+    // A finished challenge's result, timed by the server from start to the last answer.
+    public ChallengeResult? ChallengeResultFor(Activity activity)
+    {
+        if (Mode != AttemptMode.Challenge || CompletedAtUtc is not { } done) return null;
+        var elapsed = done - StartedAtUtc;
+        return new ChallengeResult(activity.ChallengeTargets.MedalFor(elapsed, Score, MaxScore), elapsed, Score, MaxScore);
+    }
 
     public DecisionResponse? ResponseTo(string decisionPointId) =>
         _responses.FirstOrDefault(r => r.DecisionPointId == decisionPointId);

@@ -14,11 +14,13 @@ public class FarmHandlerTests
     private readonly InMemoryFarmRepository _farms = new();
     private readonly InMemoryLearnerRepository _learners = new();
     private readonly ManualClock _clock = new();
+    private readonly InMemoryPointsLedger _ledger;
     private readonly Learner _learner;
     private readonly FakeCurrentUser _user;
 
     public FarmHandlerTests()
     {
+        _ledger = new InMemoryPointsLedger(_learners);
         _learner = Learner.Register("Juan", SectionId.New(), Email.Create("juan@example.com"), "h");
         _learners.Items.Add(_learner);
         _user = new FakeCurrentUser { IsAuthenticated = true, Role = "Learner", UserId = _learner.Id.Value };
@@ -28,7 +30,7 @@ public class FarmHandlerTests
         new CreateFarmCommandHandler(_farms, _user, _clock).Handle(new CreateFarmCommand(), default);
 
     private Task<Result<Features.Farms.DTOs.FarmResponse>> Unlock(Guid plotId) =>
-        new UnlockPlotCommandHandler(_farms, _learners, _user, _clock).Handle(new UnlockPlotCommand(plotId), default);
+        new UnlockPlotCommandHandler(_farms, _learners, _ledger, _user, _clock).Handle(new UnlockPlotCommand(plotId), default);
 
     [Fact]
     public async Task Learner_creates_a_farm_once()
@@ -67,7 +69,7 @@ public class FarmHandlerTests
     {
         var farm = (await Create()).Value;
         var locked = farm.Plots.First(p => p.Status == "Locked");
-        _learner.AwardPoints(locked.UnlockCost);
+        await _ledger.GiveAsync(_learner.Id, locked.UnlockCost);
 
         var result = await Unlock(locked.Id);
         var again = await Unlock(locked.Id);

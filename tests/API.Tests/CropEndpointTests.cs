@@ -54,7 +54,7 @@ public class CropEndpointTests : IClassFixture<ApiFactory>
         var plot = farm.Plots.First(p => p.Status == "Empty");
 
         var planted = await PlantAsync(learner.AccessToken, plot.Id);
-        var crop = (await planted.Content.ReadFromJsonAsync<CropResponse>())!;
+        var crop = (await planted.Content.ReadFromJsonAsync<PlantCropResponse>())!.Crop;
         var inspect = await _client.GetWithTokenAsync($"/api/v1/crops/{crop.Id}", learner.AccessToken);
         var mine = await _client.GetWithTokenAsync("/api/v1/crops/me", learner.AccessToken);
         var water = await SendAsync(HttpMethod.Post, $"/api/v1/crops/{crop.Id}/water", learner.AccessToken);
@@ -96,7 +96,7 @@ public class CropEndpointTests : IClassFixture<ApiFactory>
         var (ben, _) = await LearnerWithFarmAsync();
         var teacher = await _client.SignUpTeacherAsync();
         var crop = (await (await PlantAsync(ana.AccessToken, farm.Plots.First(p => p.Status == "Empty").Id))
-            .Content.ReadFromJsonAsync<CropResponse>())!;
+            .Content.ReadFromJsonAsync<PlantCropResponse>())!.Crop;
 
         Assert.Equal(HttpStatusCode.Forbidden, (await PlantAsync(teacher.AccessToken, Guid.NewGuid())).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetWithTokenAsync($"/api/v1/crops/{crop.Id}", ben.AccessToken)).StatusCode);

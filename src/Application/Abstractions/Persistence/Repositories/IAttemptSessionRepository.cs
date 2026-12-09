@@ -11,6 +11,9 @@ public interface IAttemptSessionRepository
     // The learner's unfinished attempt at this activity, if any (there is at most one).
     Task<AttemptSession?> FindOpenAsync(LearnerId learnerId, string activityCode, CancellationToken ct);
 
+    // Every finished attempt by the learner, oldest first.
+    Task<IReadOnlyList<AttemptSession>> ListCompletedAsync(LearnerId learnerId, CancellationToken ct);
+
     // Throws UniqueConstraintViolationException if an open attempt at this activity already exists.
     Task AddAsync(AttemptSession attempt, CancellationToken ct);
 

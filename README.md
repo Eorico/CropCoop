@@ -19,7 +19,8 @@ Dependency direction: `API → Application → Domain`, `Infrastructure → Appl
 
 ## Getting started
 
-Requirements: .NET 9 SDK and MongoDB (local or Atlas).
+Requirements: .NET 9 SDK and MongoDB (local or Atlas). Run every command below from this
+`backend/` folder.
 
 1. Copy `.env.example` to `.env` and set a real `Jwt__SigningKey` (32+ characters).
    `.env` is git-ignored; never commit it.

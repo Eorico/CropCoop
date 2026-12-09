@@ -13,14 +13,22 @@ public sealed record Activity
     public IReadOnlyList<DecisionPoint> DecisionPoints { get; }
     public int CompletionBonus { get; }
 
+    // The learner level needed to start it (levels come from points).
+    public int RequiredLevel { get; }
+
+    // Medal times for the timed challenge mode.
+    public ChallengeTargets ChallengeTargets { get; }
+
     public Activity(string code, int version, string title, string competency, string description,
-        IReadOnlyList<DecisionPoint> decisionPoints, int completionBonus)
+        IReadOnlyList<DecisionPoint> decisionPoints, int completionBonus, int requiredLevel = 1,
+        ChallengeTargets? challengeTargets = null)
     {
         if (string.IsNullOrWhiteSpace(code)) throw new DomainException("An activity needs a code.");
         if (decisionPoints.Count == 0) throw new DomainException($"Activity '{code}' has no decision points.");
         if (decisionPoints.Select(d => d.Id).Distinct().Count() != decisionPoints.Count)
             throw new DomainException($"Activity '{code}' has duplicate decision point ids.");
         if (completionBonus < 0) throw new DomainException("A completion bonus cannot be negative.");
+        if (requiredLevel < 1) throw new DomainException("An activity's level must be at least 1.");
 
         Code = code;
         Version = version;
@@ -29,6 +37,8 @@ public sealed record Activity
         Description = description;
         DecisionPoints = decisionPoints;
         CompletionBonus = completionBonus;
+        RequiredLevel = requiredLevel;
+        ChallengeTargets = challengeTargets ?? ChallengeTargets.PerDecision(decisionPoints.Count);
     }
 
     public int MaxPoints => DecisionPoints.Sum(d => d.Points);

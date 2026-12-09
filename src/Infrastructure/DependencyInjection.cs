@@ -51,10 +51,22 @@ public static class DependencyInjection
         services.AddScoped<ICropRepository, CropRepository>();
         services.AddScoped<IAttemptSessionRepository, AttemptSessionRepository>();
         services.AddScoped<IPointsLedger, PointsLedger>();
+        services.AddScoped<IInventoryRepository, InventoryRepository>();
+        services.AddScoped<ILearnerRewardRepository, LearnerRewardRepository>();
+        services.AddScoped<ICoopRepository, CoopRepository>();
+        services.AddScoped<IChickenRepository, ChickenRepository>();
+        services.AddScoped<IMissionRepository, MissionRepository>();
+        services.AddScoped<IMissionCompletionRepository, MissionCompletionRepository>();
+        services.AddScoped<ILearnerBadgeRepository, LearnerBadgeRepository>();
+        services.AddScoped<ILearnerProgressRepository, LearnerProgressRepository>();
 
         // Game content and simulation inputs.
         services.AddSingleton<ICropCatalog, StaticCropCatalog>();
         services.AddSingleton<IActivityCatalog, StaticActivityCatalog>();
+        services.AddSingleton<IItemCatalog, StaticItemCatalog>();
+        services.AddSingleton<IProgressionCatalog, StaticProgressionCatalog>();
+        services.AddSingleton<IBreedCatalog, StaticBreedCatalog>();
+        services.AddSingleton<IBadgeCatalog, StaticBadgeCatalog>();
         services.AddSingleton<IWeatherService, DailyWeatherService>();
 
         // Security

@@ -30,6 +30,10 @@ public sealed class CropRepository : ICropRepository
         return docs.Select(ToDomain).ToList();
     }
 
+    public async Task<IReadOnlyList<Crop>> ListHarvestedByOwnerAsync(LearnerId ownerId, CancellationToken ct) =>
+        (await _collection.Find(d => d.OwnerId == ownerId.Value && !d.IsActive).SortBy(d => d.HarvestedAtUtc).ToListAsync(ct))
+            .Select(ToDomain).ToList();
+
     public Task AddAsync(Crop crop, CancellationToken ct) =>
         MongoErrors.GuardUniqueAsync(
             () => _collection.InsertOneAsync(ToDocument(crop, version: 1), cancellationToken: ct),

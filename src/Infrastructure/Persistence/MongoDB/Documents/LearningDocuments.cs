@@ -22,6 +22,9 @@ public sealed class AttemptSessionDocument
     // True until every decision is answered; backs "one open attempt per activity" (unique index).
     public bool IsOpen { get; set; }
 
+    // "Practice" or "Challenge" (missing on older attempts = Practice).
+    public string? Mode { get; set; }
+
     public List<DecisionResponseDocument> Responses { get; set; } = new();
     public long Version { get; set; }
 }
@@ -54,4 +57,8 @@ public sealed class PointsLedgerEntryDocument
     public string Reason { get; set; } = default!;
     public string Origin { get; set; } = default!;
     public DateTime AtUtc { get; set; }
+
+    // false while the entry's points are not yet on the balance; true once they are.
+    // Missing (entries from before this field) counts as applied.
+    public bool? Applied { get; set; }
 }

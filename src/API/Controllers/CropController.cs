@@ -30,10 +30,10 @@ public sealed class CropController : ControllerBase
     public async Task<IActionResult> Catalog(CancellationToken ct) =>
         Ok(await _sender.Send(new GetCropCatalogQuery(), ct));
 
-    /// <summary>Plants a catalog crop on an empty, unlocked plot of your farm.</summary>
+    /// <summary>Plants a catalog crop on an empty, unlocked plot of your farm, using one of its seeds.</summary>
     [HttpPost("plant")]
     [Authorize(Policy = Policies.LearnerOnly)]
-    [ProducesResponseType<CropResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PlantCropResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Plant(PlantCropCommand command, CancellationToken ct) =>
         this.OkOrProblem(await _sender.Send(command, ct));
 
